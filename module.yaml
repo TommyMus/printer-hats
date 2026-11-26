@@ -1,0 +1,57 @@
+# Printer Hats: every finished print earns a crate, a crate opens to a random
+# hat, and a hat can be put on a printer. A browser bundle with no server
+# process, like nozzle-watch and fleet-stats.
+#
+# Each person keeps their own locker: the crates, the hats and which printer
+# wears which hat are kept in this module's store, which the core keeps per
+# signed-in person.
+
+name: printer-hats
+title: Printer Hats
+summary: Every finished print earns a crate (MINI, CORE One or XL, by print length). Open crates for one of 144 hats in six rarities and put them on your printers.
+codeowner: Tommy
+kind: asset
+version: 1.0.0
+license: MIT
+
+require:
+  # The jobs read with `outcome`, which is how a finished print is told from
+  # a failed one (fleet-stats needs the same).
+  core: ">=0.1.0-beta.2"
+
+ui:
+  entry: ui/index.js
+  library: ">=0.0.1 <1.0.0"
+  contributes:
+    pages:
+      - path: hats
+        title: Printer Hats
+        icon: package
+    # A printer wearing its hat, under the printer's header.
+    device_header:
+      - id: hat
+        title: Hat
+    # A small hatted printer at the end of each printer in the listing.
+    device_row:
+      - id: hat
+        title: Hat
+    # The hat's name on each printer's card.
+    device_card:
+      - id: hat
+        title: Hat
+    device_action:
+      - id: change-hat
+        title: Change hat
+        icon: package
+        destructive: false
+    cards:
+      - id: hat-parade
+        title: Hat parade
+        description: Your printers in their hats, and the crates waiting to be opened.
+        icon: package
+        size: {w: 6, h: 3}
+        least: {w: 3, h: 2}
+        settings:
+          - key: printers
+            kind: printers
+            label: Printers
