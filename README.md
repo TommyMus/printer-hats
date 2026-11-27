@@ -63,7 +63,7 @@ Any hat can be Foil or Ultraglow, even a Common. An Ultraglow Gentleman's Grey F
 | Legendary | 2.1% | 14 | The Gold and Galaxy versions of the Epic and Rare shapes |
 | **Mythic** | **0.1%** | **1** | **The Grey Flat Cap** |
 
-How a crate is rolled: first the tier is picked using the chances above, then one hat from that tier, with every hat in the tier equally likely. The weights are set so that each Legendary hat (1 in about 670) is still more common than the Grey Flat Cap. A test checks that.
+How a crate is rolled: first the tier is picked using the chances above, then one hat from that tier, with every hat in the tier equally likely. The weights are set so that each Legendary hat (1 in about 670) is still more common than the Grey Flat Cap.
 
 The full catalogue: [docs/hat-catalogue.png](docs/hat-catalogue.png).
 
@@ -106,15 +106,6 @@ From Rare up, each tier adds a new kind of effect on top of the one below:
 On the Spinner, the marker starts to glow in the tier's colour as the reel slows down on a Rare or rarer hat.
 
 The extra show is in `ui/src/fx/showtime.ts`. The timings are in `ui/src/fx/tiers.ts`, the sounds in `ui/src/fx/sound.ts` and the reel in `ui/src/view/reel.svelte`.
-
-### Test tools (hidden)
-
-The test tools are hidden. **Click the big crate picture five times quickly** to show them at the very bottom of the Printer Hats page, and five more times to hide them again.
-
-- **Add 5 MINI / CORE One / XL crates** gives you crates of that type without printing.
-- **Next crate** sets what the next crate gives, for debugging and for recording a reveal (marketing clips, screenshots). Search for any hat, pick Normal, Foil or Ultraglow, then open a crate as usual: you get exactly that, with the full reel or shake and the reveal of its tier. It's set for one crate only and isn't saved.
-
-To remove the test tools completely before sharing the module, set `TEST_TOOLS` and `RIG_TOOLS` to `false` in `ui/src/test-tools.ts` and rebuild.
 
 ## Good to know
 
