@@ -44,7 +44,7 @@
   "hats.test.add": "Add {count} crates (test)",
   "hats.test.title": "Test tools",
   "hats.test.hint": "For trying things out and recording clips. Click the crate five times quickly to hide these again. Turn them off for good in ui/src/test-tools.ts before sharing the module.",
-  "hats.crates.cannotSave": "This server has nowhere to save your hats, so crates can't be opened yet. The server needs a record store (resources.db) in its configuration. See the Printer Hats README.",
+  "hats.crates.browserOnly": "Your hats are saved in this browser only, because this server keeps no module data. They won't show in another browser or on another computer. To keep them on the server instead, see the Printer Hats README.",
   "hats.reveal.found": "You found",
   "hats.reveal.odds": "1 in {odds} crates",
   "hats.reveal.wearOn": "Put it on:",

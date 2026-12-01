@@ -39,6 +39,16 @@ const started = (outcomes: string[]) => {
   return stub;
 };
 
+/** Removes every locker the browser fallback kept, so tests start clean. */
+const forgetBrowserLockers = (): void => {
+  const keys: string[] = [];
+  for (let index = 0; index < localStorage.length; index += 1) {
+    const key = localStorage.key(index);
+    if (key?.startsWith('printer-hats:') === true) keys.push(key);
+  }
+  for (const key of keys) localStorage.removeItem(key);
+};
+
 describe('the Printer Hats page', () => {
   it('counts the welcome crates plus one per finished print', async () => {
     started(['finished', 'failed', 'finished', 'cancelled']);
@@ -317,18 +327,51 @@ describe('the Printer Hats page', () => {
     expect(lockerOf(stub.host).sound).toBe(false);
   });
 
-  it('says so, and opens nothing, on a server that cannot save', async () => {
+  it('keeps the hats in this browser on a server that cannot save', async () => {
+    forgetBrowserLockers();
     forgetLocker();
     const stub = stubHost([fakePrinter('mk4')], [], true);
     void setup(stub.host);
     await render(Page);
     await expect
-      .element(page.getByRole('alert').getByText(/nowhere to save/))
+      .element(page.getByText(/saved in this browser only/))
       .toBeVisible();
     await expect
       .element(page.getByRole('button', { name: OPEN_CRATE }))
-      .toBeDisabled();
-    expect(lockerOf(stub.host).open()).toBeUndefined();
+      .toBeEnabled();
+    const locker = lockerOf(stub.host);
+    const drawn = locker.open();
+    expect(drawn).toBeDefined();
+    expect(stub.records.size).toBe(0);
+
+    // A reload on the same browser finds the hat again.
+    forgetLocker();
+    const again = stubHost([fakePrinter('mk4')], [], true);
+    const reloaded = lockerOf(again.host);
+    await expect.poll(() => reloaded.ready).toBe(true);
+    expect(reloaded.locker.items.map((item) => item.hat)).toEqual([
+      drawn?.hat.id,
+    ]);
+    expect(reloaded.crates).toBe(2);
+    forgetBrowserLockers();
+  });
+
+  it('moves the browser locker onto a server that can save now', async () => {
+    forgetBrowserLockers();
+    forgetLocker();
+    const before = stubHost([fakePrinter('mk4')], [], true);
+    const first = lockerOf(before.host);
+    await expect.poll(() => first.ready).toBe(true);
+    const drawn = first.open();
+
+    forgetLocker();
+    const after = stubHost([fakePrinter('mk4')], []);
+    const moved = lockerOf(after.host);
+    await expect.poll(() => moved.ready).toBe(true);
+    expect(moved.browserOnly).toBe(false);
+    expect(moved.locker.items.map((item) => item.hat)).toEqual([drawn?.hat.id]);
+    expect(after.records.has('locker')).toBe(true);
+    forgetBrowserLockers();
   });
 
   it('draws the header and the row for a printer in a hat', async () => {

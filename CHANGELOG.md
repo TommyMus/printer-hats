@@ -3,6 +3,12 @@
 What an operator sees change when they upgrade Printer Hats, newest release
 first. `version:` in `module.yaml` is the newest heading below.
 
+## 1.0.1 - 2026-12-01
+
+### Fixed
+
+- On a server with no record store (`resources.db`), crates open again. The hats are kept in the browser instead, and the **Printer Hats** page says so. When the server gets a record store later, the hats move onto it by themselves.
+
 ## 1.0.0 - 2026-11-26
 
 ### Added

@@ -11,7 +11,7 @@ title: Printer Hats
 summary: Every finished print earns a crate (MINI, CORE One or XL, by print length). Open crates for one of 144 hats in six rarities and put them on your printers.
 codeowner: Tommy
 kind: asset
-version: 1.0.0
+version: 1.0.1
 license: MIT
 
 require:

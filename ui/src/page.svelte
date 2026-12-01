@@ -2,8 +2,6 @@
   // The Printer Hats page: open crates, put hats on printers, and browse the
   // inventory and the whole collection.
   import {
-    Alert,
-    AlertDescription,
     Button,
     Card,
     CardContent,
@@ -150,7 +148,7 @@
    * reveal all fit its tier, then saves it once the hat is on screen.
    */
   const open = async () => {
-    if (opening || locker.crates <= 0 || locker.cannotSave) return;
+    if (opening || locker.crates <= 0) return;
     // The browser allows sound only from the click itself, before any wait.
     if (locker.sound) unlock();
     opening = true;
@@ -371,10 +369,10 @@
           {#if locker.crates === 0}
             <p class="text-sm text-muted-foreground">{t('hats.crates.earn')}</p>
           {/if}
-          {#if locker.cannotSave}
-            <Alert variant="destructive" class="max-w-prose">
-              <AlertDescription>{t('hats.crates.cannotSave')}</AlertDescription>
-            </Alert>
+          {#if locker.browserOnly}
+            <p class="max-w-prose text-sm text-muted-foreground">
+              {t('hats.crates.browserOnly')}
+            </p>
           {/if}
           {#if locker.saveFailed}
             <p class="text-sm text-muted-foreground">
@@ -393,8 +391,7 @@
             onclick={open}
             disabled={!locker.ready ||
               opening ||
-              locker.cratesByKind[kind] <= 0 ||
-              locker.cannotSave}
+              locker.cratesByKind[kind] <= 0}
           >
             {opening ? t('hats.crates.opening') : t(`hats.crate.${kind}.open`)}
           </Button>
@@ -773,7 +770,7 @@
               <Button
                 size="sm"
                 variant="secondary"
-                disabled={!locker.ready || locker.cannotSave}
+                disabled={!locker.ready}
                 onclick={() => locker.addTestCrates(TEST_CRATES, each)}
                 >{t('hats.test.addKind', {
                   count: TEST_CRATES,

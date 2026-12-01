@@ -2,13 +2,15 @@
 // in. It is a class so the counts are runes every component reads alike.
 //
 // Two things make it up:
-//   - the locker itself, one JSON record under the store key `locker`. The
-//     core keeps the store per person, so each person has their own hats
+//   - the locker itself, kept as records in the core's module store, which
+//     the core keeps per person, so each person has their own hats. A server
+//     with no record store keeps none, and the locker is then kept in this
+//     browser instead (browser-store.svelte.ts)
 //   - how many prints finished since the locker was made, read from the
 //     jobs the core keeps and read again whenever a print settles
 
 import type { PrusaConnect } from '@prusa/connect';
-import type { ModuleHost } from '@prusa/connect-ui/slots';
+import type { ModuleHost, ScopedStore } from '@prusa/connect-ui/slots';
 
 import {
   addCrates,
@@ -25,6 +27,7 @@ import {
   wear,
 } from '../domain/locker';
 import { decodeLocker, encodeLocker, stalePages } from '../domain/codec';
+import { BrowserStore } from './browser-store.svelte';
 import type { Hat } from '../hats/catalogue';
 import {
   type CrateKind,
@@ -106,14 +109,23 @@ export class LockerState {
   #rig = $state<{ hat: Hat; variant: Variant } | undefined>(undefined);
   /** A locker made before the store answered, kept until it may be saved. */
   #fresh: Locker | undefined;
+  /** This browser's copy, used when the server keeps no module records. */
+  readonly #browser: BrowserStore;
 
   constructor(host: ModuleHost) {
     this.#host = host;
+    this.#browser = new BrowserStore(host.namespace, host.principal.id);
     const store = host.store as typeof host.store & Readyable;
     void (store.ready?.() ?? Promise.resolve())
       .catch(() => undefined)
       .then(() => {
         if (host.signal.aborted) return;
+        // A server that got a record store since: the locker kept in this
+        // browser moves onto it, so no hat is lost.
+        if (!this.browserOnly && this.#read() === undefined) {
+          const kept = decodeLocker((key) => this.#browser.get(key));
+          if (kept !== undefined) this.#save(kept);
+        }
         // The first visit makes the locker, once the core has said there is
         // none, so a slow answer never wipes a locker that exists.
         if (this.#read() === undefined) {
@@ -131,10 +143,10 @@ export class LockerState {
   }
 
   /**
-   * True when the server will not keep this module's records. Every save is
-   * then undone, so nothing may be opened: a crate would come back on reload.
+   * True when the server keeps no module records, so the locker is kept in
+   * this browser instead. Everything works; the hats just stay here.
    */
-  get cannotSave(): boolean {
+  get browserOnly(): boolean {
     const error = (this.#host.store as Readyable).error as
       (Error & { status?: number; code?: string }) | undefined;
     return (
@@ -150,7 +162,7 @@ export class LockerState {
    */
   get saveFailed(): boolean {
     return (
-      (this.#host.store as Readyable).error !== undefined && !this.cannotSave
+      (this.#host.store as Readyable).error !== undefined && !this.browserOnly
     );
   }
 
@@ -159,13 +171,18 @@ export class LockerState {
     return this.#failed;
   }
 
+  /** Where the locker is kept: the server's module store, or this browser. */
+  get #store(): ScopedStore {
+    return this.browserOnly ? this.#browser : this.#host.store;
+  }
+
   /** The locker as stored, read again whenever a record of it changes. */
   readonly #stored = $derived.by(() =>
-    decodeLocker((key) => this.#host.store.get(key)),
+    decodeLocker((key) => this.#store.get(key)),
   );
 
   #read(): Locker | undefined {
-    return decodeLocker((key) => this.#host.store.get(key));
+    return decodeLocker((key) => this.#store.get(key));
   }
 
   get locker(): Locker {
@@ -200,11 +217,11 @@ export class LockerState {
 
   /** How crates open. The reel unless the person picked the shake. */
   get style(): OpeningStyle {
-    return this.#host.store.get(STYLE_KEY) === 'shake' ? 'shake' : 'spinner';
+    return this.#store.get(STYLE_KEY) === 'shake' ? 'shake' : 'spinner';
   }
 
   set style(style: OpeningStyle) {
-    this.#host.store.set(STYLE_KEY, style);
+    this.#store.set(STYLE_KEY, style);
   }
 
   /** Opens one crate and saves it, or answers undefined when there is none. */
@@ -220,7 +237,7 @@ export class LockerState {
    * an opening that fits the hat's tier first. `keep` saves it.
    */
   draw(kind?: CrateKind): Drawn | undefined {
-    if (!this.#ready || this.cannotSave) return undefined;
+    if (!this.#ready) return undefined;
     const rigged = this.#rig;
     const result = openCrate(
       this.locker,
@@ -261,11 +278,11 @@ export class LockerState {
 
   /** Whether the opening makes sound. On unless the person turned it off. */
   get sound(): boolean {
-    return this.#host.store.get(SOUND_KEY) !== 'off';
+    return this.#store.get(SOUND_KEY) !== 'off';
   }
 
   set sound(on: boolean) {
-    this.#host.store.set(SOUND_KEY, on ? 'on' : 'off');
+    this.#store.set(SOUND_KEY, on ? 'on' : 'off');
   }
 
   /** Puts an item on a printer, or takes its hat off with undefined. */
@@ -294,7 +311,7 @@ export class LockerState {
    * and putting on a hat rewrites the printers' page.
    */
   #save(locker: Locker): void {
-    const store = this.#host.store;
+    const store = this.#store;
     const records = encodeLocker(locker);
     // The pages first, then the record that says how many there are.
     for (const [key, value] of Object.entries(records)) {

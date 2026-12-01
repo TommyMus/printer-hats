@@ -111,7 +111,7 @@ The extra show is in `ui/src/fx/showtime.ts`. The timings are in `ui/src/fx/tier
 
 - **How the locker is saved.** Connect Local keeps each saved piece of module data to 4 KB. So Printer Hats splits the locker into small pages (`ui/src/domain/codec.ts`), and a locker can hold thousands of hats. Lockers saved by older versions are read and converted automatically.
 
-- **The server needs a record store.** Modules save their data in it, and a server set up by the first-run wizard has none. Without one, Printer Hats shows a red notice and won't open crates. Add this to `config/config.yaml` (create the file if it's missing), then restart the server:
+- **Where your hats are saved.** Modules save their data in the server's record store. Many servers have none (one set up by the first-run wizard, for example). Printer Hats then keeps your hats in your browser instead and says so on its page: everything works, but the hats only show in that browser. To keep them on the server, add this to `config/config.yaml` (create the file if it's missing), then restart the server. The hats in your browser move onto the server by themselves the next time you open Printer Hats:
   ```yaml
   resources:
     db:
@@ -158,7 +158,7 @@ printer-hats/
 1. Build it (see below), or download a release. Copy the `release` folder to the computer running the server, for example as `/srv/modules/printer-hats`.
 2. Stop the server, then run:
    ```sh
-   prusa-connect module add github.com/tommymus/printer-hats@1.0.0 -from /srv/modules/printer-hats -approve
+   prusa-connect module add github.com/tommymus/printer-hats@1.0.1 -from /srv/modules/printer-hats -approve
    ```
 3. Start the server again and reload the web app. **Printer Hats** appears in the sidebar.
 
